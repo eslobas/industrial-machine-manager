@@ -169,9 +169,11 @@ class RepositorioManutencao:
         self,
         manutencao_id: int,
         data_conclusao: str,
-        notas: str = "",
-        pecas_trocadas: str = "",
+        notas: Optional[str] = None,
+        pecas_trocadas: Optional[str] = None,
     ) -> Manutencao:
+        """Marca como concluída. ``notas`` e ``pecas_trocadas`` a ``None`` mantêm o
+        que foi escrito no registo; uma string (mesmo vazia) substitui."""
         data = validar_data(data_conclusao, "Data de conclusão")
         atual = self.obter(manutencao_id)  # lança ManutencaoNaoEncontrada
         if atual.concluida:
@@ -184,7 +186,12 @@ class RepositorioManutencao:
                 SET concluida = 1, data_conclusao = ?, notas = ?, pecas_trocadas = ?
                 WHERE id = ?
                 """,
-                (data, notas or "", pecas_trocadas or "", manutencao_id),
+                (
+                    data,
+                    atual.notas if notas is None else notas,
+                    atual.pecas_trocadas if pecas_trocadas is None else pecas_trocadas,
+                    manutencao_id,
+                ),
             )
         return self.obter(manutencao_id)
 

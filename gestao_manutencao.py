@@ -183,40 +183,47 @@ class Aplicacao:
             concluida_str = "Sim" if m.concluida else "Não"
             # Mostra notas resumidas
             notas_mostrar = m.notas[:50] + "..." if len(m.notas) > 50 else m.notas
-            self.tree.insert("", tk.END, values=(
+            self.tree.insert("", tk.END, iid=str(m.id), values=(
                 m.id, m.nome_maquina, m.data_manutencao, f"{m.dias_para_proxima} dias",
                 m.data_limite, concluida_str, m.data_conclusao or "", notas_mostrar))
 
         self.atualizar_status(f"Total: {len(manutencoes)} registos")
 
-    def concluir(self):
+    def obter_selecionada(self, aviso="Selecione um registo."):
+        """Registo selecionado, lido da BD pelo id. Os valores da Treeview não servem:
+        o Tk converte texto numérico em números (a máquina "007" passava a 7)."""
         selected = self.tree.selection()
         if not selected:
-            messagebox.showwarning("Selecione", "Selecione um registo.")
+            messagebox.showwarning("Selecione", aviso)
+            return None
+        try:
+            return self.repo.obter(int(selected[0]))
+        except ErroRepositorio as e:
+            messagebox.showerror("Erro", str(e))
+            self.carregar_dados()
+            return None
+
+    def concluir(self):
+        m = self.obter_selecionada()
+        if m is None:
             return
 
-        item = self.tree.item(selected[0])
-        valores = item['values']
-        manutencao_id = valores[0]
-        nome_maquina = valores[1]
-        concluida = valores[5]
-
-        if concluida == "Sim":
+        if m.concluida:
             messagebox.showinfo("Info", "Esta manutenção já foi concluída.")
             return
 
         # Abrir janela para adicionar notas e peças
-        self.janela_concluir(manutencao_id, nome_maquina)
+        self.janela_concluir(m)
 
-    def janela_concluir(self, manutencao_id, nome_maquina):
+    def janela_concluir(self, m):
         janela = tk.Toplevel(self.root)
-        janela.title(f"Concluir Manutenção - {nome_maquina}")
+        janela.title(f"Concluir Manutenção - {m.nome_maquina}")
         janela.geometry("700x650")
         janela.transient(self.root)
         janela.grab_set()
 
         # Título
-        ttk.Label(janela, text=f"Máquina: {nome_maquina}",
+        ttk.Label(janela, text=f"Máquina: {m.nome_maquina}",
                   font=('Arial', 12, 'bold')).pack(pady=10)
 
         # Separador
@@ -255,6 +262,7 @@ class Aplicacao:
         self.text_notas.pack(side='left', fill='both', expand=True)
 
         scrollbar_notas.config(command=self.text_notas.yview)
+        self.text_notas.insert("1.0", m.notas)  # parte das notas do registo, para não as perder
 
         ttk.Label(frame_notas, text="✏️ Descreva aqui os trabalhos realizados, observações, etc.",
                   foreground='gray').pack(anchor='w', pady=2)
@@ -279,6 +287,7 @@ class Aplicacao:
         self.text_pecas.pack(side='left', fill='both', expand=True)
 
         scrollbar_pecas.config(command=self.text_pecas.yview)
+        self.text_pecas.insert("1.0", m.pecas_trocadas)
 
         ttk.Label(frame_pecas, text="🔩 Liste as peças substituídas (quantidade, referência, etc.)",
                   foreground='gray').pack(anchor='w', pady=2)
@@ -293,7 +302,7 @@ class Aplicacao:
             pecas = self.text_pecas.get("1.0", tk.END).strip()
 
             try:
-                self.repo.concluir(manutencao_id, data_conc, notas, pecas)
+                self.repo.concluir(m.id, data_conc, notas, pecas)
             except ManutencaoJaConcluida as e:
                 messagebox.showinfo("Info", str(e))
                 janela.destroy()
@@ -317,15 +326,9 @@ class Aplicacao:
         btn_cancelar.pack(side='right', padx=10)
 
     def ver_historico(self):
-        selected = self.tree.selection()
-        if not selected:
-            messagebox.showwarning("Selecione", "Selecione uma máquina para ver o histórico.")
-            return
-
-        item = self.tree.item(selected[0])
-        nome_maquina = item['values'][1]
-
-        self.janela_historico(nome_maquina)
+        m = self.obter_selecionada("Selecione uma máquina para ver o histórico.")
+        if m is not None:
+            self.janela_historico(m.nome_maquina)
 
     def janela_historico(self, nome_maquina):
         janela = tk.Toplevel(self.root)
@@ -397,20 +400,13 @@ class Aplicacao:
         ttk.Button(janela, text="Fechar", command=janela.destroy).pack(pady=10)
 
     def eliminar(self):
-        selected = self.tree.selection()
-        if not selected:
-            messagebox.showwarning("Selecione", "Selecione um registo.")
+        m = self.obter_selecionada()
+        if m is None:
             return
 
-        item = self.tree.item(selected[0])
-        valores = item['values']
-        manutencao_id = valores[0]
-        nome_maquina = valores[1]
-        data_m = valores[2]
-
-        if messagebox.askyesno("Confirmar", f"Eliminar registo de {nome_maquina} de {data_m}?"):
+        if messagebox.askyesno("Confirmar", f"Eliminar registo de {m.nome_maquina} de {m.data_manutencao}?"):
             try:
-                self.repo.eliminar(manutencao_id)
+                self.repo.eliminar(m.id)
             except ErroRepositorio as e:
                 messagebox.showerror("Erro", str(e))
                 self.carregar_dados()

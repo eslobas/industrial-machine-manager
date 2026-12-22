@@ -1,15 +1,16 @@
 import ctypes
 import sys
-from datetime import datetime
+from datetime import date, datetime
+from pathlib import Path
 
 from repositorio import RepositorioManutencao
 
+# Ao lado do script: o Agendador de Tarefas corre a partir de outra pasta
+LOG = Path(__file__).resolve().parent / "alertas_log.txt"
+
 
 def dias_atrasados(data_limite_str):
-    hoje = datetime.now().date()
-    data_limite = datetime.strptime(data_limite_str, "%Y-%m-%d").date()
-    diferenca = (hoje - data_limite).days
-    return diferenca
+    return (date.today() - date.fromisoformat(data_limite_str)).days
 
 def mostrar_notificacao(titulo, mensagem):
     """Mostra uma notificação usando a API do Windows (não precisa de win10toast)"""
@@ -63,7 +64,7 @@ def verificar_alertas():
         mostrar_notificacao(titulo, mensagem)
 
         # Guardar log do alerta
-        with open("alertas_log.txt", "a", encoding='utf-8') as log:
+        with open(LOG, "a", encoding='utf-8') as log:
             log.write(f"{datetime.now()} - {len(maquinas_atrasadas)} alertas\n")
 
     except Exception as e:

@@ -23,7 +23,7 @@ and a **data pipeline (Polars + DuckDB → Parquet)** feeding a **Streamlit** da
 
 ## ✨ Features
 
-- **Machine registry** — create, search, update and delete maintenance records.
+- **Machine registry** — register, complete and delete maintenance records, with per-machine history.
 - **Automatic scheduling** — given a service date and an interval (days), the app computes the
   next **due date** (`data_limite`).
 - **Status tracking** — mark interventions as completed, with notes and parts replaced.
@@ -167,4 +167,4 @@ running container (health check, create and fetch a record, 404 on a missing one
 
 ---
 
-<sub>Desktop project to practise Python, GUI development and local relational storage with SQLite.</sub>
+<sub>Started as a Tkinter desktop tool; grew into a layered project with an API, a tested data pipeline and a dashboard on the same data.</sub>

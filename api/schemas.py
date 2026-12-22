@@ -36,8 +36,10 @@ class ManutencaoConcluir(BaseModel):
     data_conclusao: date | None = Field(
         default=None, description="Por omissão, a data de hoje"
     )
-    notas: str = ""
-    pecas_trocadas: str = ""
+    notas: str | None = Field(default=None, description="Por omissão, mantém as do registo")
+    pecas_trocadas: str | None = Field(
+        default=None, description="Por omissão, mantém as do registo"
+    )
 
 
 class ManutencaoOut(BaseModel):

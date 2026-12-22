@@ -176,3 +176,14 @@ def test_repositorio_nao_importa_tkinter():
     r = subprocess.run([sys.executable, "-c", codigo], capture_output=True, text=True,
                        cwd=Path(__file__).resolve().parent.parent)
     assert r.returncode == 0, r.stderr
+
+
+def test_concluir_sem_notas_mantem_as_do_registo(repo):
+    m = repo.adicionar("Torno", "2026-01-01", 30, notas="óleo", pecas_trocadas="filtro")
+    c = repo.concluir(m.id, "2026-01-20")
+    assert (c.notas, c.pecas_trocadas) == ("óleo", "filtro")
+
+
+def test_concluir_com_notas_vazias_limpa(repo):
+    m = repo.adicionar("Torno", "2026-01-01", 30, notas="óleo")
+    assert repo.concluir(m.id, "2026-01-20", "", "").notas == ""

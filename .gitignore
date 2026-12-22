@@ -2,4 +2,5 @@ __pycache__/
 *.pyc
 *.db
 *.log
+alertas_log.txt
 saida/

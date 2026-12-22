@@ -114,7 +114,7 @@ def create_app(repo: RepositorioManutencao | None = None) -> FastAPI:
         repo: Repo,
         dados: ManutencaoConcluir | None = None,
     ):
-        """Marca a manutenção como concluída (sem corpo: concluída hoje, sem notas)."""
+        """Marca a manutenção como concluída (sem corpo: hoje, mantendo as notas)."""
         dados = dados or ManutencaoConcluir()
         data = (dados.data_conclusao or date.today()).isoformat()
         return repo.concluir(manutencao_id, data, dados.notas, dados.pecas_trocadas)
